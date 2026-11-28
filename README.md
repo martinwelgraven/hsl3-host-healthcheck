@@ -160,6 +160,9 @@ The tests include network-dependent checks against the configured host as well
 as a local HTTP test server. Ensure the configured host and network are
 available before running them.
 
+To check timer registration in both the generated and checked-in HSL without a
+test host, run `uv run --extra dev pytest tests/test_hsl_timer_generation.py`.
+
 ## Project structure
 
 ```text

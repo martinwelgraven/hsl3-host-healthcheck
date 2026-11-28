@@ -26,7 +26,7 @@
 5012|0|""|"HSL3.set_input_name(9, 'IN09_HEALTHCHECK_FREQUENCY')"|""|0|0|0|0
 5012|0|""|"HSL3.set_input_name(10, 'IN10_TRIGGER_WOL')"|""|0|0|0|0
 5012|0|""|"HSL3.set_input_name(11, 'IN11_ENABLE_LOGGING')"|""|0|0|0|0
-5012|0|""|"HSL3.set_timer_name(1, HOST_CHECK_TIMER)"|""|0|0|0|0
+5012|0|""|"HSL3.set_timer_name(1, 'HOST_CHECK_TIMER')"|""|0|0|0|0
 5012|0|""|"HSL3.set_output_name(1, 'OUT1_IS_ONLINE')"|""|0|0|0|0
 5012|0|""|"HSL3.set_output_name(2, 'OUT2_RESPONSE_TIME')"|""|0|0|0|0
 5012|0|""|"HSL3.set_output_name(3, 'OUT3_HTTP_RESPONSE')"|""|0|0|0|0
