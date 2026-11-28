@@ -68,11 +68,19 @@
 						<span class="t-chapter">1.</span>
 						<span class="t-text">Description</span>
 					</h2>
-					<div class="descr">A hsl3 module for network detection. With several health check mechanisms.<br><br>HTTP Health reflects the result of the following checks in order of precedence:<br>- if path (minimal '/') and benchmark are provided, the benchmark result<br>- if only path is provided, the HTTP statuscode result<br>- A UDP port scan (UDP port != 0)<br>- A TCP port scan (TCP port != 0)<br>  <br>If a MAC Address is provided, a Wake-on-LAN can be triggerred</div>
+					<div class="descr">A hsl3 module for network detection. With several health check mechanisms.
+
+HTTP Health reflects the result of the following checks in order of precedence:
+- if path (minimal '/') and benchmark are provided, the benchmark result
+- if only path is provided, the HTTP statuscode result
+- A UDP port scan (UDP port != 0)
+- A TCP port scan (TCP port != 0)
+  
+If a MAC Address is provided, a Wake-on-LAN can be triggerred</div>
 					<div class="alert-box ibox-hint">
 						<div class="box-title">Note</div>
 						<div class="box-text">
-							<div class="descr">Errors and critical messages are always logged.<br><br>0.1.0 First working version.<br>0.1.1 a test version</div>
+							<div class="descr">Errors and critical messages are always logged.<br><br>0.1.0 First working version.<br>0.1.1 a test version<br>0.1.2 | 28-11-2026 | Minor bugfix on None type output to the field for responsetime</div>
 						</div>
 					</div>
 				</div>
@@ -197,7 +205,7 @@
 								<td class="io-nr output center">1</td>
 								<td class="io-name">HTTP Health</td>
 									<td class="io-init string center">0</td>
-								<td class="o-sbc center">s</td>
+								<td class="o-sbc center">False</td>
 								<td class="io-descr">
 									<div class="descr">Indicates whether the HTTP health check succeeds (1=True, 0=False).</div>
 								</td>
@@ -206,7 +214,7 @@
 								<td class="io-nr output center">2</td>
 								<td class="io-name">Response Time</td>
 									<td class="io-init string center">0.0</td>
-								<td class="o-sbc center">s</td>
+								<td class="o-sbc center">False</td>
 								<td class="io-descr">
 									<div class="descr">Response time of the Ping health check in milliseconds.</div>
 								</td>
@@ -215,7 +223,7 @@
 								<td class="io-nr output center">3</td>
 								<td class="io-name">HTTP Response</td>
 									<td class="io-init string center"></td>
-								<td class="o-sbc center">s</td>
+								<td class="o-sbc center">False</td>
 								<td class="io-descr">
 									<div class="descr">HTTP response if path or benchmark filled. Format '<status_code>|<response>'</div>
 								</td>
@@ -224,7 +232,7 @@
 								<td class="io-nr output center">4</td>
 								<td class="io-name">Health Check Error</td>
 									<td class="io-init string center"></td>
-								<td class="o-sbc center">s</td>
+								<td class="o-sbc center">False</td>
 								<td class="io-descr">
 									<div class="descr">Error message for the most recent HTTP health check, or empty when successful.</div>
 								</td>
@@ -247,7 +255,7 @@
 					</tr>
 					<tr>
 						<th>Current version:</th>
-						<td>0.1.1</td>
+						<td>0.1.2</td>
 					</tr>
 					<tr>
 						<th>Category:</th>

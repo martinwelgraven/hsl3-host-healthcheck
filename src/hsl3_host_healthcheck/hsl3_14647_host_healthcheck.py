@@ -191,6 +191,9 @@ class LogicModule:
 		""" Sets an output value taking into account 'send by change' settings """
 
 		if key in self.outputs.keys():
+			if value is None and key == 'OUT2_RESPONSE_TIME':
+				value = 0
+
 			if not isinstance(value, (int, float, bytes, str)):
 				self.logger.error(f"Invalid value type for output '{key}': {type(value)}".encode('iso-8859-15'))
 				return
@@ -420,7 +423,6 @@ class LogicModule:
 				self.set_error(f"HTTP health check failed with status {response.status_code}")
 				return False, response_ms, response_text
 		except requests.RequestException as e:
-			self.logger.error(f"HTTP request failed: {e}")
 			self.set_error(f"HTTP request failed: {e}")
 			return False, 0.0, ""
 		
