@@ -53,10 +53,9 @@ git submodule update --init --recursive
 ```
 
 The current module configuration is
-[`src/hsl3_host_healthcheck/config_host_healthcheck.yaml`](src/hsl3_host_healthcheck/config_host_healthcheck.yaml).
-The repository also includes
-[`src/hsl3_host_healthcheck/config_host_healthcheck.json.example`](src/hsl3_host_healthcheck/config_host_healthcheck.json.example)
-as a JSON configuration example.
+[`src/hsl3_host_healthcheck/config_host_healthcheck.yaml`](src/hsl3_host_healthcheck/config_host_healthcheck.yaml),
+which is the source of truth for module version `0.1.2` and its inputs and
+outputs.
 
 The generated HSL module is
 [`src/hsl3_host_healthcheck/14647_host_healthcheck.hsl`](src/hsl3_host_healthcheck/14647_host_healthcheck.hsl).
@@ -67,7 +66,8 @@ before regenerating module artifacts.
 ## Quick start
 
 The following shows how the module is wired to the local HSL3 test wrapper. Set
-`IN01_HOSTNAME` to a non-empty path to use an HTTP(S) check;
+`IN01_HOSTNAME` to the host name or IP address. Set `IN05_HOST_PATH` to a
+non-empty path to use an HTTP(S) check; leave it empty to use UDP/TCP probes.
 
 ```python
 from hsl3.hsl3 import Hsl3Framework
@@ -97,7 +97,7 @@ The YAML file is the current module configuration. Inputs and defaults:
 |---|---|---:|---|
 | `IN01_HOSTNAME` | String | Empty | Hostname or IP address to check. |
 | `IN02_UDP_PORT` | Number | `7` | UDP port to probe; `0` disables the UDP probe. |
-| `IN03_TCP_PORT` | Number | `80` | TCP port to connect to; `0` disables the TCP probe. |
+| `IN03_TCP_PORT` | Number | `80` | Port used by HTTP(S) requests and TCP connection attempts; `0` disables TCP checks (HTTP(S) requires a valid port). |
 | `IN04_SSL` | Number | `0` | Use HTTPS instead of HTTP (`1` = yes, `0` = no). |
 | `IN05_HOST_PATH` | String | Empty | HTTP(S) path. When empty, use UDP/TCP probes instead. |
 | `IN06_PARAMS` | String | `{}` | HTTP request parameters, supplied as a JSON string. |
@@ -113,7 +113,7 @@ Outputs declared by the module configuration:
 |---|---|---|
 | `OUT1_IS_ONLINE` | Number | `1` when the selected health check succeeds; otherwise `0`. |
 | `OUT2_RESPONSE_TIME` | Number | Probe or HTTP response time in milliseconds. |
-| `OUT3_HTTP_RESPONSE` | String | Intended to contain the HTTP response. The current logic code does not publish it: it uses a different identifier, which is also absent from its output map. |
+| `OUT3_HTTP_RESPONSE` | String | HTTP status code and response body in `<status_code>|<response>` format when an HTTP(S) request returns a response; non-ASCII response characters are escaped, and the output is empty if no response is received. |
 | `OUT4_ERROR_MESSAGE` | String | Error for the most recent validation or HTTP check; empty when cleared. |
 
 ## Health-check behavior and limitations
@@ -167,7 +167,6 @@ hsl3/                                        # HSL3 framework Git submodule
 src/hsl3_host_healthcheck/
 ├── 14647_host_healthcheck.hsl               # HSL module artifact
 ├── config_host_healthcheck.yaml             # Current module configuration
-├── config_host_healthcheck.json.example     # JSON configuration example
 ├── hsl3_14647_host_healthcheck.py           # Logic module
 ├── hsl3_14647_ping.py                       # UDP, TCP, and Wake-on-LAN helpers
 └── log14647.html                            # Module information page
@@ -185,7 +184,7 @@ This project is licensed under the GNU Affero General Public License v3.0
 Contributions are welcome. Please ensure:
 
 - Code follows the existing structure and naming conventions.
-- JSON and YAML configurations are properly formatted and validated.
+- Configuration files are properly formatted and validated.
 - Tests pass before submitting pull requests.
 - New features include corresponding documentation.
 

@@ -1,113 +1,130 @@
 module:
   id: 14647
   name: Host Healthcheck
-  version: 0.1.1
-  version_date: 2026-11-18
+  title: ''
+  version: 0.1.3
+  version_date: '2026-12-05'
+  category: Network Tools
+  context: host_healthcheck
   description: |-
-    A hsl3 module for network detection. With several health check mechanisms.
-    
-    HTTP Health reflects the result of the following checks in order of precedence:
-    - if path (minimal '/') and benchmark are provided, the benchmark result
-    - if only path is provided, the HTTP statuscode result
-    - A UDP port scan (UDP port != 0)
-    - A TCP port scan (TCP port != 0)
-      
-    If a MAC Address is provided, a Wake-on-LAN can be triggerred
-  warning: ""
-  note: |-
-    Errors and critical messages are always logged.
+    Checks host availability using the configured method.
 
-    0.1.0 First working version.
-    0.1.1 a test version
-  category: "Network Tools"
-  context: "host_healthcheck"
-  hsl_filename: "14647_host_healthcheck.hsl"
+    - With Host Path set, performs an HTTP GET using HTTP or HTTPS. A status of 200 is required; if Benchmark is set, its text must also appear in the response body.
+    - With Host Path empty, sends a UDP probe when UDP Port is nonzero. If that probe fails or UDP is disabled, attempts a TCP connection when TCP Port is nonzero.
+
+    The HTTP Health output reports whether the selected check succeeded. UDP probes and TCP connections indicate network reachability, not necessarily application health. SSL applies only to HTTP(S) checks.
+
+    Wake-on-LAN can be triggered separately when a MAC Address is configured.
+  note: |-
+    Critical messages are always logged. Enable logging to include warnings and debug messages.
+
+    0.1.0 | 03-11-2026 | First working version.
+    0.1.1 | 17-11-2026 | A test version
+    0.1.2 | 28-11-2026 | Minor bugfix on None type output to the field for responsetime
+    0.1.3 | 05-12-2026 | Response encoding/decoding improved
+  warning: ""
   inputs:
-    - type: "string"
-      identifier: "IN01_HOSTNAME"
-      init_value: ""
-      label: "Host Name or IP"
-      description: "Host name or IP address to check."
-    - type: "number"
-      identifier: "IN02_UDP_PORT"
-      init_value: 7
-      label: "UDP Port"
-      description: "UDP port to check on (0 for no check)."
-    - type: "number"
-      identifier: "IN03_TCP_PORT"
-      init_value: 80
-      label: "TCP Port"
-      description: "TCP port to check on (0 for no check)."
-    - type: "number"
-      identifier: "IN04_SSL"
-      init_value: 0
-      label: "Host use SSL (1=True, 0=False)"
-      description: "Indicates whether to use SSL for the health check (1=True, 0=False)."
-    - type: "string"
-      identifier: "IN05_HOST_PATH"
-      init_value: ""
-      label: "Host Path [o]"
-      description: "Path to execute a HTTP request and check if the host is reachable."
-    - type: "string"
-      identifier: "IN06_PARAMS"
-      init_value: "{}"
-      label: "HTTP Request Parameters [o]"
-      description: "Parameters to include in the HTTP request {} or {'key1': 10, 'key2': 'value2'} format."
-    - type: "string"
-      identifier: "IN07_BENCHMARK"
-      init_value: ""
-      label: "Benchmark [o]"
-      description: "Benchmark value to find in the response of a http(S) request."
-    - type: "string"
-      identifier: "IN08_MAC_ADDRESS"
-      init_value: ""
-      label: "MAC Address [o]"
-      description: "MAC address of the host."
-    - type: "number"
-      identifier: "IN09_HEALTHCHECK_FREQUENCY"
-      init_value: 60
-      label: "Healthcheck Frequency"
-      description: "Frequency of the health check in seconds (0 for no periodic check)."
-    - type: "number"
-      identifier: "IN10_TRIGGER_WOL"
-      init_value: 0
-      label: "Trigger Wake-on-LAN"
-      description: "Trigger for Wake-on-LAN. Any input will trigger the action."
-    - type: "number"
-      identifier: "IN11_ENABLE_LOGGING"
-      init_value: 0
-      label: "Enable Logging (1=True, 0=False)"
-      description: "Enable syslog messages and debugging (1=True, 0=False)."
+  - type: string
+    identifier: IN01_HOSTNAME
+    init_value: ''
+    label: Host Name or IP
+    description: Host name or IP address to check.
+    index: 1
+  - type: number
+    identifier: IN02_UDP_PORT
+    init_value: 7
+    label: UDP Port
+    description: Destination port for the UDP probe; 0 skips the UDP check.
+    index: 2
+  - type: number
+    identifier: IN03_TCP_PORT
+    init_value: 80
+    label: TCP Port
+    description: Port used by HTTP(S) requests and TCP connection attempts; 0 disables TCP checks (HTTP(S) requires a valid port).
+    index: 3
+  - type: number
+    identifier: IN04_SSL
+    init_value: 0
+    label: Host use SSL (1=True, 0=False)
+    description: Use HTTPS instead of HTTP for path-based checks (1=True, 0=False). This setting does not affect UDP or TCP checks.
+    index: 4
+  - type: string
+    identifier: IN05_HOST_PATH
+    init_value: ''
+    label: Host Path [o]
+    description: Optional HTTP(S) path. When set, an HTTP GET is used instead of UDP/TCP checks.
+    index: 5
+  - type: string
+    identifier: IN06_PARAMS
+    init_value: '{}'
+    label: HTTP Request Parameters [o]
+    description: 'JSON object of query parameters, e.g. {"key1": 10, "key2": "value2"}. JSON requires double quotes around keys and string values.'
+    index: 6
+  - type: string
+    identifier: IN07_BENCHMARK
+    init_value: ''
+    label: Benchmark [o]
+    description: Benchmark value to find in the response of a http(S) request.
+    index: 7
+  - type: string
+    identifier: IN08_MAC_ADDRESS
+    init_value: ''
+    label: MAC Address [o]
+    description: MAC address of the host.
+    index: 8
+  - type: number
+    identifier: IN09_HEALTHCHECK_FREQUENCY
+    init_value: 60
+    label: Healthcheck Frequency
+    description: Frequency of the health check in seconds (0 for no periodic check).
+    index: 9
+  - type: number
+    identifier: IN10_TRIGGER_WOL
+    init_value: 0
+    label: Trigger Wake-on-LAN
+    description: Trigger for Wake-on-LAN. Any input will trigger the action.
+    index: 10
+  - type: number
+    identifier: IN11_ENABLE_LOGGING
+    init_value: 0
+    label: Enable Logging (1=True, 0=False)
+    description: Enable syslog messages and debugging (1=True, 0=False).
+    index: 11
   outputs:
-    - type: "number"
-      identifier: "OUT1_IS_ONLINE"
-      init_value: 0
-      sbc: "s"
-      label: "HTTP Health"
-      description: "Indicates whether the HTTP health check succeeds (1=True, 0=False)."
-    - type: "number"
-      identifier: "OUT2_RESPONSE_TIME"
-      init_value: 0.0
-      sbc: "s"
-      label: "Response Time"
-      description: "Response time of the Ping health check in milliseconds."
-    - type: "string"
-      identifier: "OUT3_HTTP_RESPONSE"
-      init_value: ""
-      sbc: "s"
-      label: "HTTP Response"
-      description: "HTTP response if path or benchmark filled. Format '<status_code>|<response>'"
-    - type: "string"
-      identifier: "OUT4_ERROR_MESSAGE"
-      init_value: ""
-      sbc: "s"
-      label: "Health Check Error"
-      description: "Error message for the most recent HTTP health check, or empty when successful."
+  - type: number
+    identifier: OUT1_IS_ONLINE
+    init_value: 0
+    sbc: s
+    label: HTTP Health
+    index: 1
+    description: Indicates whether the selected health check succeeds (1=True, 0=False). This may report an HTTP(S) check, a UDP probe, or a TCP connection attempt, depending on Host Path and the configured ports.
+  - type: number
+    identifier: OUT2_RESPONSE_TIME
+    init_value: 0.0
+    sbc: s
+    label: Response Time
+    index: 2
+    description: Elapsed time in milliseconds reported by the selected HTTP(S), UDP, or TCP check.
+  - type: string
+    identifier: OUT3_HTTP_RESPONSE
+    init_value: ''
+    sbc: s
+    label: HTTP Response
+    index: 3
+    description: HTTP status code and response body in '<status_code>|<response>' format when an HTTP(S) request returns a response. Non-ASCII response characters are escaped; the output is empty if no response is received.
+  - type: string
+    identifier: OUT4_ERROR_MESSAGE
+    init_value: ''
+    sbc: s
+    label: Health Check Error
+    index: 4
+    description: Most recent input-validation or HTTP(S) health-check error; cleared before each health check.
+  scripts:
+  - filename: hsl3_14647_host_healthcheck.py
+  - filename: hsl3_14647_ping.py
   stores: []
   timers:
-    - identifier: "HOST_CHECK_TIMER"
-      description: "The seconds interval for performing periodic host health checks."
-  scripts:
-    - filename: "hsl3_14647_host_healthcheck.py"
-    - filename: "hsl3_14647_ping.py"
+  - identifier: HOST_CHECK_TIMER
+    description: The seconds interval for performing periodic host health checks.
   translations: []
+  hsl_filename: 14647_host_healthcheck.hsl
