@@ -48,9 +48,10 @@ class LogicModule:
 
 		# For local reuse of output values
 		self.outputs = {			
-			'OUT1_IS_ONLINE': { 'value': 0, 'sbc': 's', 'index': 2 },
+			'OUT1_IS_ONLINE': { 'value': 0, 'sbc': 's', 'index': 1 },
 			'OUT2_RESPONSE_TIME': { 'value': 0.0, 'sbc': 's', 'index': 2 },
-			'OUT4_ERROR_MESSAGE': { 'value': b'', 'sbc': 's', 'index': 3 }
+			'OUT3_HTTP_RESPONSE': { 'value': b'', 'sbc': 's', 'index': 3 },
+			'OUT4_ERROR_MESSAGE': { 'value': b'', 'sbc': 's', 'index': 4 }
 		}
 
 
@@ -99,7 +100,7 @@ class LogicModule:
 		# Handle logging enable/disable input
 		if inputs.changed('IN10_TRIGGER_WOL') and self.validate(True):
 			# Trigger Wake-on-LAN
-			self.logger.info("Wake-on-LAN trigger received")
+			self.logger.debug("Wake-on-LAN trigger received")
 			wake_on_lan(self.client['mac_address'], self.client['host'], self.logger)
 			return
 		
@@ -107,7 +108,7 @@ class LogicModule:
 			self.client['healthcheck_frequency'] != inputs.value('IN09_HEALTHCHECK_FREQUENCY'):
 			
 			self.client['healthcheck_frequency'] = inputs.value('IN09_HEALTHCHECK_FREQUENCY')
-			self.log(f"Healthcheck frequency: {self.client['healthcheck_frequency']}", logging.DEBUG)
+			self.logger.debug(f"Healthcheck frequency: {self.client['healthcheck_frequency']}")
 			
 		elif inputs.changed("IN11_ENABLE_LOGGING"):
 			self.do_log = True if inputs.value("IN11_ENABLE_LOGGING") == 1 else False
@@ -139,10 +140,10 @@ class LogicModule:
 				self.client['mac_address'] = self.text('IN08_MAC_ADDRESS', inputs)
 
 		if self.validate():
-			self.log("Validation passed, executing healthchecks", logging.DEBUG)
+			self.logger.debug("Validation passed, executing healthchecks")
 			self.do_healthchecks()
 			if self.client['healthcheck_frequency'] > 0:
-				self.log(f"Setting timer for next healthcheck in {self.client['healthcheck_frequency']}s", logging.INFO)
+				self.logger.info(f"Setting timer for next healthcheck in {self.client['healthcheck_frequency']}s")
 				self.fw.set_timer('HOST_CHECK_TIMER', self.client['healthcheck_frequency'])
 			
 			for index_or_key in inputs.keys():
@@ -150,33 +151,15 @@ class LogicModule:
 					self.debug.set(index_or_key, inputs.value(index_or_key))
 		
 		else:
-			self.log("Validation failed, clearing outputs", logging.DEBUG)
+			self.logger.debug("Validation failed, clearing outputs")
 			self.set_output("OUT1_IS_ONLINE", 0)
 
-	def set_logger(self, do_log = False):
+	def set_logger(self, do_debug = False):
 		"""Enables or disables logging."""
-		if do_log:
-			self.logger.setLevel(logging.DEBUG)
-		else:
-			self.logger.setLevel(logging.ERROR)
-
-		self.do_log = bool(do_log)
-		self.log(f"Logging {'enabled' if self.do_log else 'disabled'}")
-
-	def log(self, message, level=logging.INFO):
-		"""Logs a message at the specified level if logging is enabled."""
-
-		if level==logging.DEBUG:
-			if self.do_log:
-				self.debug.log(message)
-		elif level==logging.INFO:
-			self.logger.info(message)
-		elif level==logging.WARNING:
-			self.logger.warning(message)
-		elif level==logging.ERROR:
-			self.logger.error(message)
-		elif level==logging.CRITICAL:
-			self.logger.critical(message)
+		
+		self.logger = self.fw.get_logger(logging.DEBUG if do_debug else logging.ERROR)
+		self.do_log = bool(do_debug)
+		self.logger.critical(f"Logging {'enabled' if self.do_log else 'disabled'}")
 
 	def on_timer(self, timer):
 		"""Executes when the host check timer expires, runs the host check and restarts the timer"""
@@ -198,7 +181,15 @@ class LogicModule:
 				self.logger.error(f"Invalid value type for output '{key}': {type(value)}".encode('iso-8859-15'))
 				return
 			elif isinstance(value, str):
-				value = value.encode('iso-8859-15')
+				if key == 'OUT3_HTTP_RESPONSE':
+					encoded_value = value.encode('ascii', errors='backslashreplace')
+					if encoded_value.decode('ascii') != value:
+						self.logger.warning(
+							"HTTP response contains non-ASCII characters; escaped them in the output"
+						)
+					value = encoded_value
+				else:
+					value = value.encode('iso-8859-15')
 
 			if self.outputs[key]['value'] != value or self.outputs[key]['sbc'] == 's':
 				self.outputs[key]['value'] = value
@@ -206,7 +197,7 @@ class LogicModule:
 				if self.do_log:
 					self.debug.set(key, value.decode('iso-8859-15') if isinstance(value, bytes) else value)
 
-	def set_error(self, message):
+	def set_warning(self, message):
 		"""Sets the error message and updates the output accordingly."""
 
 		self.error = message
@@ -227,7 +218,7 @@ class LogicModule:
 
 		host = self.client['host']
 		if not host or not re.match(HOSTNAME_REGEX, host):
-			self.set_error('Invalid hostname')
+			self.set_warning('Invalid hostname')
 			return False
 		
 		return True
@@ -237,7 +228,7 @@ class LogicModule:
 		"""Validates the host port input and returns True if valid, False otherwise."""
 		
 		if not isinstance(port, int) or port < 0 or port > 65535:
-			self.set_error(F"Invalid {type.upper()} port")
+			self.set_warning(F"Invalid {type.upper()} port")
 			return False
 		
 		return True
@@ -248,7 +239,7 @@ class LogicModule:
 		
 		ssl = self.client['ssl']
 		if ssl not in (0, 1):
-			self.set_error('Invalid SSL input')
+			self.set_warning('Invalid SSL input')
 			return False
 
 		return True
@@ -259,7 +250,7 @@ class LogicModule:
 	
 		path = self.client['path']
 		if path and not path.startswith('/'):
-			self.set_error('Invalid HTTP path')
+			self.set_warning('Invalid HTTP path')
 			return False
 
 		return True
@@ -268,14 +259,18 @@ class LogicModule:
 	def check_params(self) -> bool:
 		"""Validates the HTTP request parameters input as a JSON string."""
 	
-		params = self.client['params']
+		raw_params = self.client['params']
 		try:
-			json.loads(params)
-		except json.JSONDecodeError as esc:
-			if params.find('\'') != -1:
-				self.set_error(f"Invalid HTTP request parameters: use double quotes")
+			params = json.loads(raw_params)
+		except json.JSONDecodeError:
+			if raw_params.find('\'') != -1:
+				self.set_warning(f"Invalid HTTP request parameters: use double quotes")
 			else:
-				self.set_error(f"Invalid HTTP request parameters")
+				self.set_warning(f"Invalid HTTP request parameters")
+			return False
+
+		if not isinstance(params, dict):
+			self.set_warning("Invalid HTTP request parameters: expected a JSON object")
 			return False
 
 		return True
@@ -287,7 +282,7 @@ class LogicModule:
 		mac_address = self.client['mac_address']
 		if mac_address and not re.match(r'([0-9A-F]{2}[:]){5}[0-9A-F]{2}|([0-9A-F]{2}[-]){5}[0-9A-F]{2}',
                             string=mac_address, flags=re.IGNORECASE):
-			self.set_error('Invalid MAC address format')
+			self.set_warning('Invalid MAC address format')
 			return False
 
 		return True
@@ -304,7 +299,7 @@ class LogicModule:
 
 		frequency = self.client['healthcheck_frequency']
 		if not isinstance(frequency, int) or frequency < 0:
-			self.set_error('Invalid healthcheck frequency')
+			self.set_warning('Invalid healthcheck frequency')
 			return False
 		
 		return True
@@ -340,7 +335,8 @@ class LogicModule:
 		
 		self.logger.info(f"Starting healthcheck for {self.client['host']}")
 
-		response_text = None
+		self.set_output('OUT4_ERROR_MESSAGE', '')
+		http_response = None
 		is_online = False
 		response_ms = 0.0
 
@@ -353,11 +349,11 @@ class LogicModule:
 				is_online, response_ms = self.do_tcp_healthcheck()
 			
 		elif self.client['path']:
-			is_online, response_ms, response_text = self.do_http_healthcheck()
+			is_online, response_ms, http_response = self.do_http_healthcheck()
 		
 		self.set_output('OUT1_IS_ONLINE', 0 if not is_online else 1)
 		self.set_output('OUT2_RESPONSE_TIME', response_ms)
-		self.set_output('OUT3_RESPONSE_TEXT', response_text if response_text is not None else '')
+		self.set_output('OUT3_HTTP_RESPONSE', http_response if http_response is not None else '')
 
 
 	def do_udp_healthcheck(self) -> tuple[bool, float]:
@@ -397,7 +393,7 @@ class LogicModule:
 		response_ms = 0.0
 	
 		self.logger.info(f"Checking HTTP health at {url}")
-		params = self.client['params']
+		params = json.loads(self.client['params'])
 
 		response: requests.Response
 		start = time.monotonic()
@@ -405,6 +401,7 @@ class LogicModule:
 			response = requests.get(url, params=params, verify=False)
 			response_ms = (time.monotonic() - start) * 1000
 			response_text = response.text
+			http_response = f"{response.status_code}|{response_text}"
 			if response.status_code == 200:
 				self.logger.info("HTTP health check passed")
 				is_online = False
@@ -413,16 +410,16 @@ class LogicModule:
 						self.logger.info("Benchmark found in response body")
 						is_online = True
 					else:
-						self.set_error("Benchmark not found in response body")
+						self.set_warning("Benchmark not found in response body")
 				else:
 					is_online = True
 
-				return is_online, response_ms, response_text
+				return is_online, response_ms, http_response
 			
 			else:
-				self.set_error(f"HTTP health check failed with status {response.status_code}")
-				return False, response_ms, response_text
+				self.set_warning(f"HTTP health check failed with status {response.status_code}")
+				return False, response_ms, http_response
 		except requests.RequestException as e:
-			self.set_error(f"HTTP request failed: {e}")
+			self.set_warning(f"HTTP request failed: {e}")
 			return False, 0.0, ""
 		

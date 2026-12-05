@@ -68,23 +68,18 @@
 						<span class="t-chapter">1.</span>
 						<span class="t-text">Description</span>
 					</h2>
-					<div class="descr">A hsl3 module for network detection. With several health check mechanisms.
+					<div class="descr">Checks host availability using the configured method.
 
-HTTP Health reflects the result of the following checks in order of precedence:
-- if path (minimal '/') and benchmark are provided, the benchmark result
-- if only path is provided, the HTTP statuscode result
-- A UDP port scan (UDP port != 0)
-- A TCP port scan (TCP port != 0)
-  
-If a MAC Address is provided, a Wake-on-LAN can be triggerred</div>
+- With Host Path set, performs an HTTP GET using HTTP or HTTPS. A status of 200 is required; if Benchmark is set, its text must also appear in the response body.
+- With Host Path empty, sends a UDP probe when UDP Port is nonzero. If that probe fails or UDP is disabled, attempts a TCP connection when TCP Port is nonzero.
+
+The HTTP Health output reports whether the selected check succeeded. UDP probes and TCP connections indicate network reachability, not necessarily application health. SSL applies only to HTTP(S) checks.
+
+Wake-on-LAN can be triggered separately when a MAC Address is configured.</div>
 					<div class="alert-box ibox-hint">
 						<div class="box-title">Note</div>
 						<div class="box-text">
-							<div class="descr">Errors and critical messages are always logged.
-
-0.1.0 | 03-11-2026 | First working version.
-0.1.1 | 17-11-2026 | A test version
-0.1.2 | 28-11-2026 | Minor bugfix on None type output to the field for responsetime</div>
+							<div class="descr">Critical messages are always logged. Enable logging to include warnings and debug messages.<br><br>0.1.0 | 03-11-2026 | First working version.<br>0.1.1 | 17-11-2026 | A test version<br>0.1.2 | 28-11-2026 | Minor bugfix on None type output to the field for responsetime<br>0.1.3 | 05-12-2026 | Response encoding/decoding improved</div>
 						</div>
 					</div>
 				</div>
@@ -114,7 +109,7 @@ If a MAC Address is provided, a Wake-on-LAN can be triggerred</div>
 								<td class="io-name">UDP Port</td>
 								<td class="io-init string center">7</td>
 								<td class="io-descr">
-								<div class="descr">UDP port to check on (0 for no check).</div>
+								<div class="descr">Destination port for the UDP probe; 0 skips the UDP check.</div>
 								</td>
 							</tr>
 							<tr>
@@ -122,7 +117,7 @@ If a MAC Address is provided, a Wake-on-LAN can be triggerred</div>
 								<td class="io-name">TCP Port</td>
 								<td class="io-init string center">80</td>
 								<td class="io-descr">
-								<div class="descr">TCP port to check on (0 for no check).</div>
+								<div class="descr">Port used by HTTP(S) requests and TCP connection attempts; 0 disables TCP checks (HTTP(S) requires a valid port).</div>
 								</td>
 							</tr>
 							<tr>
@@ -130,7 +125,7 @@ If a MAC Address is provided, a Wake-on-LAN can be triggerred</div>
 								<td class="io-name">Host use SSL (1=True, 0=False)</td>
 								<td class="io-init string center">0</td>
 								<td class="io-descr">
-								<div class="descr">Indicates whether to use SSL for the health check (1=True, 0=False).</div>
+								<div class="descr">Use HTTPS instead of HTTP for path-based checks (1=True, 0=False). This setting does not affect UDP or TCP checks.</div>
 								</td>
 							</tr>
 							<tr>
@@ -138,7 +133,7 @@ If a MAC Address is provided, a Wake-on-LAN can be triggerred</div>
 								<td class="io-name">Host Path [o]</td>
 								<td class="io-init string center"></td>
 								<td class="io-descr">
-								<div class="descr">Path to execute a HTTP request and check if the host is reachable.</div>
+								<div class="descr">Optional HTTP(S) path. When set, an HTTP GET is used instead of UDP/TCP checks.</div>
 								</td>
 							</tr>
 							<tr>
@@ -146,7 +141,7 @@ If a MAC Address is provided, a Wake-on-LAN can be triggerred</div>
 								<td class="io-name">HTTP Request Parameters [o]</td>
 								<td class="io-init string center">{}</td>
 								<td class="io-descr">
-								<div class="descr">Parameters to include in the HTTP request {} or {'key1': 10, 'key2': 'value2'} format.</div>
+								<div class="descr">JSON object of query parameters, e.g. {"key1": 10, "key2": "value2"}. JSON requires double quotes around keys and string values.</div>
 								</td>
 							</tr>
 							<tr>
@@ -209,36 +204,36 @@ If a MAC Address is provided, a Wake-on-LAN can be triggerred</div>
 								<td class="io-nr output center">1</td>
 								<td class="io-name">HTTP Health</td>
 									<td class="io-init string center">0</td>
-								<td class="o-sbc center">False</td>
+								<td class="o-sbc center">sbc</td>
 								<td class="io-descr">
-									<div class="descr">Indicates whether the HTTP health check succeeds (1=True, 0=False).</div>
+									<div class="descr">Indicates whether the selected health check succeeds (1=True, 0=False). This may report an HTTP(S) check, a UDP probe, or a TCP connection attempt, depending on Host Path and the configured ports.</div>
 								</td>
 							</tr>
 							<tr>
 								<td class="io-nr output center">2</td>
 								<td class="io-name">Response Time</td>
 									<td class="io-init string center">0.0</td>
-								<td class="o-sbc center">False</td>
+								<td class="o-sbc center">sbc</td>
 								<td class="io-descr">
-									<div class="descr">Response time of the Ping health check in milliseconds.</div>
+									<div class="descr">Elapsed time in milliseconds reported by the selected HTTP(S), UDP, or TCP check.</div>
 								</td>
 							</tr>
 							<tr>
 								<td class="io-nr output center">3</td>
 								<td class="io-name">HTTP Response</td>
 									<td class="io-init string center"></td>
-								<td class="o-sbc center">False</td>
+								<td class="o-sbc center">sbc</td>
 								<td class="io-descr">
-									<div class="descr">HTTP response if path or benchmark filled. Format '<status_code>|<response>'</div>
+									<div class="descr">HTTP status code and response body in '<status_code>|<response>' format when an HTTP(S) request returns a response. Non-ASCII response characters are escaped; the output is empty if no response is received.</div>
 								</td>
 							</tr>
 							<tr>
 								<td class="io-nr output center">4</td>
 								<td class="io-name">Health Check Error</td>
 									<td class="io-init string center"></td>
-								<td class="o-sbc center">False</td>
+								<td class="o-sbc center">sbc</td>
 								<td class="io-descr">
-									<div class="descr">Error message for the most recent HTTP health check, or empty when successful.</div>
+									<div class="descr">Most recent input-validation or HTTP(S) health-check error; cleared before each health check.</div>
 								</td>
 							</tr>
 						</table>
@@ -259,7 +254,7 @@ If a MAC Address is provided, a Wake-on-LAN can be triggerred</div>
 					</tr>
 					<tr>
 						<th>Current version:</th>
-						<td>0.1.2</td>
+						<td>0.1.3</td>
 					</tr>
 					<tr>
 						<th>Category:</th>

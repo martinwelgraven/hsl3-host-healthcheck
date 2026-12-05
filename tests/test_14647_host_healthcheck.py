@@ -6,7 +6,7 @@ import unittest
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from typing import Any, cast
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from dotenv import load_dotenv
 
@@ -62,6 +62,10 @@ class HealthHandler(BaseHTTPRequestHandler):
 		if self.path == "/error":
 			self.send_response(503)
 			body = b"unavailable"
+		elif self.path == "/unicode":
+			self.send_response(200)
+			self.send_header("Content-Type", "text/plain; charset=utf-8")
+			body = "service ‘ready’".encode("utf-8")
 		elif self.path == "/redirect":
 			self.send_response(302)
 			self.send_header("Location", "/healthy")
@@ -109,6 +113,11 @@ class TestHostHealthcheck(unittest.TestCase):
 		"""Return the value set on the error output of the host check logic node."""
 
 		return self.wrapper.get_output_value("OUT4_ERROR_MESSAGE").value
+
+	def http_response(self):
+		"""Return the value set on the HTTP response output of the host check logic node."""
+
+		return self.wrapper.get_output_value("OUT3_HTTP_RESPONSE").value
 
 
 	def test_udp_call_success(self):
@@ -160,6 +169,29 @@ class TestHostHealthcheck(unittest.TestCase):
 						
 		self.assertEqual(self.outputs(), (1))
 		self.assertEqual(self.error(), b"")
+
+	def test_http_response_output_contains_status_and_body(self):
+		self.wrapper.set_input_value("IN09_HEALTHCHECK_FREQUENCY", 0)
+		self.wrapper.set_input_value("IN02_UDP_PORT", 0)
+		self.wrapper.set_input_value("IN03_TCP_PORT", self.server.server_port)
+		self.wrapper.set_input_value("IN01_HOSTNAME", "127.0.0.1")
+		self.wrapper.set_input_value("IN05_HOST_PATH", "/")
+
+		self.assertEqual(self.http_response(), b"200|service ready")
+		self.wrapper.set_input_value("IN05_HOST_PATH", "/unicode")
+		self.assertEqual(
+			self.http_response(),
+			b"200|service \\u2018ready\\u2019",
+		)
+
+	def test_http_error_response_output_contains_status_and_body(self):
+		self.wrapper.set_input_value("IN09_HEALTHCHECK_FREQUENCY", 0)
+		self.wrapper.set_input_value("IN02_UDP_PORT", 0)
+		self.wrapper.set_input_value("IN03_TCP_PORT", self.server.server_port)
+		self.wrapper.set_input_value("IN01_HOSTNAME", "127.0.0.1")
+		self.wrapper.set_input_value("IN05_HOST_PATH", "/error")
+
+		self.assertEqual(self.http_response(), b"503|unavailable")
 	
 	def test_https_call_success(self):
 		"""Test that an HTTPS call succeeds."""
@@ -272,6 +304,44 @@ class TestHostHealthcheck(unittest.TestCase):
 			self.assertEqual(self.error(), b"Invalid HTTP request parameters")
 			self.assertEqual(self.outputs(), 0)
 			tcp.assert_not_called()
+
+	def test_params_must_be_json_object(self):
+		with patch(f"{MODULE}.requests.get") as get:
+			self.wrapper.set_input_value("IN09_HEALTHCHECK_FREQUENCY", 0)
+			self.wrapper.set_input_value("IN06_PARAMS", '["username", "test"]')
+			self.wrapper.set_input_value("IN01_HOSTNAME", "example.test")
+
+			self.assertEqual(
+				self.error(),
+				b"Invalid HTTP request parameters: expected a JSON object",
+			)
+			get.assert_not_called()
+
+	def test_http_params_are_passed_as_mapping(self):
+		response = Mock(status_code=200, text="service ready")
+		with (
+			patch(f"{MODULE}.requests.get", return_value=response) as get,
+			patch(
+				f"{MODULE}.udp_packet_ping",
+				return_value={"available": False, "response_ms": 1},
+			),
+			patch(
+				f"{MODULE}.tcp_health_check",
+				return_value={"available": False, "response_ms": 1},
+			),
+		):
+			self.wrapper.set_input_value("IN09_HEALTHCHECK_FREQUENCY", 0)
+			self.wrapper.set_input_value("IN01_HOSTNAME", "example.test")
+			self.wrapper.set_input_value("IN05_HOST_PATH", "/health")
+			self.wrapper.set_input_value(
+				"IN06_PARAMS", '{"key1": 10, "key2": "value2"}'
+			)
+
+			get.assert_called_with(
+				"http://example.test:80/health",
+				params={"key1": 10, "key2": "value2"},
+				verify=False,
+			)
 
 	def test_mac_address_incorrect(self):
 		self.wrapper.set_input_value("IN01_HOSTNAME", HOSTNAME)

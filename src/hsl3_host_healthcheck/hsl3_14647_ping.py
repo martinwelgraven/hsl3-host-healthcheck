@@ -1,15 +1,16 @@
 import socket
 import time
 from typing import Dict
+import logging
 
-def udp_packet_ping(host: str, logger: object, port: int = 7, timeout: float = 2.0) -> Dict:
+def udp_packet_ping(host: str, logger: logging.Logger, port: int = 7, timeout: float = 2.0) -> Dict:
     """
     Probe a UDP port without raw sockets or elevated privileges.
 
     Args:
         host: The hostname or IP address to check
         port: UDP port to probe, preferably one expected to be closed (default: 7)
-        timeout: Timeout in seconds (default: 4)
+        timeout: Timeout in seconds (default: 2)
 
     Returns:
         A dictionary with keys "available", "response_ms", and "status" indicating the result of the UDP probe.
@@ -44,7 +45,7 @@ def udp_packet_ping(host: str, logger: object, port: int = 7, timeout: float = 2
         return {"available": False, "response_ms": None, "status": f"os_error: {str(exc)}"}
 
 
-def tcp_health_check(host: str, port: int,  logger: object, timeout: float = 4) -> Dict:
+def tcp_health_check(host: str, port: int,  logger: logging.Logger, timeout: float = 4) -> Dict:
     """
     Execute a TCP health check to verify if a host is reachable on a specific port.
     
@@ -87,7 +88,7 @@ def tcp_health_check(host: str, port: int,  logger: object, timeout: float = 4) 
         return { "available": False, "response_ms": None, "status": str(exc) }
     
 
-def wake_on_lan(mac_address: str, hostname: str, logger: object, port: int = 9) -> bool:
+def wake_on_lan(mac_address: str, hostname: str, logger: logging.Logger, port: int = 9) -> bool:
     """
     Send a Wake-on-LAN magic packet to a host.
 
